@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест на устный счет (5 секунд)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+            font-weight: 700;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .timer {
+            font-size: 24px;
+            font-weight: 700;
+            color: #e74c3c;
+            margin: 20px 0;
+        }
+        
+        .question {
+            font-size: 32px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin: 30px 0;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin: 30px 0;
+        }
+        
+        .option {
+            padding: 20px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: 600;
+            color: #495057;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .option:hover {
+            background: #e9ecef;
+            transform: translateY(-2px);
+        }
+        
+        .option.correct {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+        
+        .option.incorrect {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+        
+        .back-btn {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        
+        .result {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 20px 0;
+            color: #2c3e50;
+        }
+        
+        .hide {
+            display: none;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 25px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .question {
+                font-size: 28px;
+            }
+            
+            .option {
+                padding: 15px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Тест на устный счёт (5 секунд)</h1>
+        
+        <div class="stats">
+            <div>Вопрос: <span id="current-question">1</span>/10</div>
+            <div>Очки: <span id="score">0</span></div>
+        </div>
+        
+        <div id="game-area">
+            <div class="timer" id="timer">5</div>
+            <div class="question" id="question">Загрузка...</div>
+            <div class="options" id="options"></div>
+            <button class="btn" id="next-btn" style="display: none;">Следующий вопрос</button>
+            <button class="btn back-btn" onclick="window.location.href='index.html'">Вернуться на главную</button>
+        </div>
+        
+        <div id="result-screen" class="hide">
+            <div class="result" id="final-score">Ваш результат: 0/10</div>
+            <button class="btn" id="restart-btn">Пройти тест снова</button>
+            <button class="btn back-btn" onclick="window.location.href='index.html'">Вернуться на главную</button>
+        </div>
+    </div>
+
+    <script>
+        class MentalMathTest {
+            constructor() {
+                this.currentQuestion = 1;
+                this.score = 0;
+                this.timeLimit = 5;
+                this.timeLeft = this.timeLimit;
+                this.timerInterval = null;
+                this.questions = [];
+                this.currentAnswer = null;
+                
+                this.initializeElements();
+                this.generateQuestions();
+                this.startQuestion();
+            }
+            
+            initializeElements() {
+                this.currentQuestionEl = document.getElementById('current-question');
+                this.scoreEl = document.getElementById('score');
+                this.timerEl = document.getElementById('timer');
+                this.questionEl = document.getElementById('question');
+                this.optionsEl = document.getElementById('options');
+                this.nextBtn = document.getElementById('next-btn');
+                this.resultScreen = document.getElementById('result-screen');
+                this.finalScoreEl = document.getElementById('final-score');
+                this.restartBtn = document.getElementById('restart-btn');
+                
+                this.nextBtn.addEventListener('click', () => this.nextQuestion());
+                this.restartBtn.addEventListener('click', () => this.restartTest());
+            }
+            
+            generateQuestions() {
+                const operations = ['+', '-', '*'];
+                const difficultyRanges = {
+                    '+': { min1: 10, max1: 99, min2: 2, max2: 50 },
+                    '-': { min1: 20, max1: 99, min2: 2, max2: 50 },
+                    '*': { min1: 2, max1: 12, min2: 2, max2: 12 }
+                };
+                
+                for (let i = 0; i < 10; i++) {
+                    const operation = operations[Math.floor(Math.random() * operations.length)];
+                    const range = difficultyRanges[operation];
+                    let num1, num2;
+                    
+                    do {
+                        num1 = Math.floor(Math.random() * (range.max1 - range.min1 + 1)) + range.min1;
+                        num2 = Math.floor(Math.random() * (range.max2 - range.min2 + 1)) + range.min2;
+                        
+                        if (operation === '-' && num1 <= num2) {
+                            num1 = num2 + Math.floor(Math.random() * 50) + 1;
+                        }
+                        
+                        this.currentAnswer = this.calculate(num1, num2, operation);
+                    } while (this.currentAnswer < 0 || this.currentAnswer > 200);
+                    
+                    const wrongAnswers = this.generateWrongAnswers(this.currentAnswer, operation);
+                    const allAnswers = [...wrongAnswers, this.currentAnswer];
+                    this.shuffleArray(allAnswers);
+                    
+                    this.questions.push({
+                        num1,
+                        num2,
+                        operation,
+                        correctAnswer: this.currentAnswer,
+                        options: allAnswers
+                    });
+                }
+            }
+            
+            calculate(num1, num2, operation) {
+                switch (operation) {
+                    case '+': return num1 + num2;
+                    case '-': return num1 - num2;
+                    case '*': return num1 * num2;
+                    default: return 0;
+                }
+            }
+            
+            generateWrongAnswers(correctAnswer, operation) {
+                const wrongAnswers = new Set();
+                const maxAttempts = 20;
+                let attempts = 0;
+                
+                while (wrongAnswers.size < 2 && attempts < maxAttempts) {
+                    let wrongAnswer;
+                    const offset = Math.floor(Math.random() * 15) + 1;
+                    const sign = Math.random() < 0.5 ? -1 : 1;
+                    wrongAnswer = correctAnswer + (sign * offset);
+                    
+                    if (wrongAnswer >= 0 && wrongAnswer <= 200 && wrongAnswer !== correctAnswer) {
+                        wrongAnswers.add(wrongAnswer);
+                    }
+                    attempts++;
+                }
+                
+                if (wrongAnswers.size < 2) {
+                    const remaining = 2 - wrongAnswers.size;
+                    for (let i = 0; i < remaining; i++) {
+                        let fallback = correctAnswer + (i + 1) * 10;
+                        if (fallback > 200) fallback = correctAnswer - (i + 1) * 10;
+                        if (fallback < 0) fallback = correctAnswer + (i + 1) * 5;
+                        wrongAnswers.add(fallback);
+                    }
+                }
+                
+                return Array.from(wrongAnswers);
+            }
+            
+            shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+            
+            startQuestion() {
+                if (this.currentQuestion > 10) {
+                    this.showResults();
+                    return;
+                }
+                
+                this.currentQuestionEl.textContent = this.currentQuestion;
+                this.scoreEl.textContent = this.score;
+                
+                const question = this.questions[this.currentQuestion - 1];
+                this.questionEl.textContent = `${question.num1} ${question.operation} ${question.num2} = ?`;
+                
+                this.optionsEl.innerHTML = '';
+                question.options.forEach(option => {
+                    const button = document.createElement('div');
+                    button.className = 'option';
+                    button.textContent = option;
+                    button.onclick = () => this.selectAnswer(option, question.correctAnswer);
+                    this.optionsEl.appendChild(button);
+                });
+                
+                this.timeLeft = this.timeLimit;
+                this.timerEl.textContent = this.timeLeft;
+                this.timerEl.style.color = '#e74c3c';
+                
+                this.timerInterval = setInterval(() => {
+                    this.timeLeft--;
+                    this.timerEl.textContent = this.timeLeft;
+                    
+                    if (this.timeLeft <= 2) {
+                        this.timerEl.style.color = '#e74c3c';
+                    }
+                    
+                    if (this.timeLeft <= 0) {
+                        this.timeUp();
+                    }
+                }, 1000);
+            }
+            
+            selectAnswer(selectedAnswer, correctAnswer) {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+                
+                const options = this.optionsEl.querySelectorAll('.option');
+                options.forEach(option => {
+                    const optionValue = parseInt(option.textContent);
+                    if (optionValue === correctAnswer) {
+                        option.classList.add('correct');
+                    } else if (optionValue === selectedAnswer) {
+                        option.classList.add('incorrect');
+                    }
+                    option.style.pointerEvents = 'none';
+                });
+                
+                if (selectedAnswer === correctAnswer) {
+                    this.score++;
+                    this.scoreEl.textContent = this.score;
+                }
+                
+                this.nextBtn.style.display = 'block';
+            }
+            
+            timeUp() {
+                clearInterval(this.timerInterval);
+                this.timerInterval = null;
+                
+                const question = this.questions[this.currentQuestion - 1];
+                const options = this.optionsEl.querySelectorAll('.option');
+                options.forEach(option => {
+                    const optionValue = parseInt(option.textContent);
+                    if (optionValue === question.correctAnswer) {
+                        option.classList.add('correct');
+                    }
+                    option.style.pointerEvents = 'none';
+                });
+                
+                this.nextBtn.style.display = 'block';
+            }
+            
+            nextQuestion() {
+                this.nextBtn.style.display = 'none';
+                this.currentQuestion++;
+                this.startQuestion();
+            }
+            
+            showResults() {
+                document.getElementById('game-area').style.display = 'none';
+                this.resultScreen.classList.remove('hide');
+                this.finalScoreEl.textContent = `Ваш результат: ${this.score}/10`;
+                
+                let feedback = '';
+                if (this.score >= 8) {
+                    feedback = 'Отлично! Вы настоящий мастер устного счёта!';
+                } else if (this.score >= 6) {
+                    feedback = 'Хорошо! У вас неплохие навыки!';
+                } else if (this.score >= 4) {
+                    feedback = 'Удовлетворительно. Есть над чем поработать!';
+                } else {
+                    feedback = 'Попробуйте ещё раз! Практика важна!';
+                }
+                
+                const feedbackEl = document.createElement('div');
+                feedbackEl.textContent = feedback;
+                feedbackEl.style.marginTop = '15px';
+                feedbackEl.style.fontSize = '16px';
+                feedbackEl.style.color = '#6c757d';
+                this.finalScoreEl.parentNode.appendChild(feedbackEl);
+            }
+            
+            restartTest() {
+                const feedbackEl = this.resultScreen.querySelector('div');
+                if (feedbackEl && feedbackEl !== this.finalScoreEl) {
+                    feedbackEl.remove();
+                }
+                
+                this.currentQuestion = 1;
+                this.score = 0;
+                this.resultScreen.classList.add('hide');
+                document.getElementById('game-area').style.display = 'block';
+                this.generateQuestions();
+                this.startQuestion();
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            new MentalMathTest();
+        });
+    </script>
+</body>
+</html>
+
